@@ -1,0 +1,810 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="shortcut icon" href="#" />
+    <title>NFPA 704 Hazard Diamond - Interactive SVG</title>
+    <!-- โหลดฟอนต์ Inter และ Noto Sans Thai เพื่อความคมชัดบนทุกอุปกรณ์ -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg-page: #e2e8f0;
+        --bg-card: #ffffff;
+        --bg-subtle: #f1f5f9;
+        --text-main: #0f172a;
+        --text-muted: #334155;
+        --border-light: #cbd5e1;
+        --border-strong: #94a3b8;
+        --radius-card: 16px;
+        --radius-btn: 10px;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html {
+        -webkit-text-size-adjust: 100%;
+        scroll-behavior: smooth;
+      }
+
+      body {
+        font-family:
+          "Inter",
+          "Noto Sans Thai",
+          -apple-system,
+          BlinkMacSystemFont,
+          sans-serif;
+        background-color: var(--bg-page);
+        color: var(--text-main);
+        margin: 0;
+        padding: max(16px, env(safe-area-inset-top))
+          max(14px, env(safe-area-inset-right))
+          max(32px, env(safe-area-inset-bottom))
+          max(14px, env(safe-area-inset-left));
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        overflow-x: hidden;
+      }
+
+      /* Header Section */
+      .page-header {
+        width: 100%;
+        max-width: 920px;
+        text-align: center;
+        margin-bottom: 18px;
+      }
+
+      h1 {
+        margin: 0 0 6px 0;
+        font-size: clamp(1.35rem, 4.8vw, 1.85rem);
+        font-weight: 800;
+        color: var(--text-main);
+        letter-spacing: -0.02em;
+        line-height: 1.25;
+      }
+
+      p.subtitle {
+        color: var(--text-muted);
+        margin: 0 auto;
+        font-size: clamp(0.9rem, 2.8vw, 1.02rem);
+        font-weight: 500;
+        max-width: 560px;
+        line-height: 1.5;
+      }
+
+      /* Main Responsive Layout (Mobile-First Grid) */
+      .container {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 16px;
+        width: 100%;
+        max-width: 920px;
+        align-items: stretch;
+      }
+
+      /* Tablet Landscape & Desktop (2 Columns) */
+      @media (min-width: 768px) {
+        body {
+          padding: 28px 24px 40px 24px;
+        }
+        .page-header {
+          margin-bottom: 24px;
+        }
+        .container {
+          grid-template-columns: minmax(300px, 380px) 1fr;
+          gap: 24px;
+        }
+      }
+
+      .card {
+        background: var(--bg-card);
+        padding: 18px;
+        border-radius: var(--radius-card);
+        border: 1px solid var(--border-light);
+        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
+        width: 100%;
+        min-width: 0;
+      }
+
+      @media (min-width: 768px) {
+        .card {
+          padding: 24px;
+        }
+      }
+
+      /* Diamond SVG Card */
+      .svg-box {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+      }
+
+      .svg-wrapper {
+        width: 100%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 4px 0;
+      }
+
+      svg {
+        width: 100%;
+        max-width: 225px;
+        height: auto;
+        overflow: visible;
+        touch-action: manipulation;
+        display: block;
+      }
+
+      @media (min-width: 480px) {
+        svg {
+          max-width: 255px;
+        }
+      }
+
+      @media (min-width: 768px) {
+        svg {
+          max-width: 275px;
+        }
+      }
+
+      .quadrant {
+        cursor: pointer;
+        transition:
+          transform 0.16s ease,
+          filter 0.16s ease;
+        transform-origin: center;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      .quadrant:hover polygon {
+        filter: brightness(1.06);
+      }
+
+      .quadrant:active {
+        transform: scale(0.985);
+      }
+
+      .quadrant.selected polygon {
+        stroke: #0f172a;
+        stroke-width: 7;
+        filter: drop-shadow(0px 0px 10px rgba(15, 23, 42, 0.45));
+      }
+
+      .diamond-text {
+        font-size: 44px;
+        font-weight: 800;
+        text-anchor: middle;
+        dominant-baseline: central;
+        pointer-events: none;
+        user-select: none;
+      }
+
+      .text-shadow-dark {
+        filter: drop-shadow(0px 1px 2px rgba(0, 0, 0, 0.45));
+      }
+
+      /* Info Panel Card */
+      .info-panel {
+        display: flex;
+        flex-direction: column;
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        align-self: flex-start;
+        padding: 6px 14px;
+        border-radius: 999px;
+        font-weight: 700;
+        font-size: 0.95rem;
+        margin-bottom: 8px;
+        border: 2px solid transparent;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+        line-height: 1.3;
+      }
+
+      .cat-subtitle {
+        font-size: 0.92rem;
+        color: var(--text-muted);
+        font-weight: 500;
+        line-height: 1.45;
+      }
+
+      /* Touch-Friendly Level Controls */
+      .controls {
+        margin-top: 16px;
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 6px;
+        width: 100%;
+      }
+
+      .controls.special-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+
+      @media (max-width: 400px) {
+        .controls {
+          grid-template-columns: repeat(3, 1fr);
+          gap: 8px;
+        }
+        .controls.special-grid {
+          grid-template-columns: repeat(2, 1fr);
+        }
+      }
+
+      button {
+        padding: 10px 6px;
+        min-height: 46px;
+        border: 1.5px solid var(--border-strong);
+        background: #f8fafc;
+        color: var(--text-main);
+        border-radius: var(--radius-btn);
+        cursor: pointer;
+        font-family: inherit;
+        font-weight: 700;
+        font-size: 0.88rem;
+        transition:
+          background-color 0.15s,
+          border-color 0.15s,
+          transform 0.1s;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        line-height: 1.25;
+      }
+
+      button:hover {
+        background: #e2e8f0;
+        border-color: #475569;
+      }
+
+      button:active {
+        transform: scale(0.97);
+      }
+
+      button.active {
+        background: #0f172a;
+        color: #ffffff;
+        border-color: #0f172a;
+        box-shadow: 0 3px 8px rgba(15, 23, 42, 0.25);
+      }
+
+      .desc-box {
+        margin-top: 16px;
+        padding: 14px 16px;
+        background: var(--bg-subtle);
+        border: 1px solid var(--border-light);
+        border-left: 6px solid #0f172a;
+        border-radius: 10px;
+        line-height: 1.6;
+        color: #1e293b;
+        font-size: 0.94rem;
+      }
+
+      .desc-box strong {
+        display: block;
+        font-size: 1.02rem;
+        color: var(--text-main);
+        margin-bottom: 4px;
+      }
+
+      .desc-box p {
+        margin: 0;
+      }
+
+      .legend {
+        padding: 10px 14px;
+        background: var(--bg-subtle);
+        border: 1px solid var(--border-light);
+        border-radius: 10px;
+        font-size: 0.9rem;
+        color: #1e293b;
+        text-align: center;
+        width: 100%;
+      }
+
+      /* Presets Section */
+      .presets {
+        margin-top: auto;
+        padding-top: 18px;
+        border-top: 1.5px solid var(--border-light);
+        width: 100%;
+      }
+
+      .presets-title {
+        font-size: 0.9rem;
+        font-weight: 700;
+        color: #1e293b;
+        margin-bottom: 10px;
+      }
+
+      .preset-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px;
+        width: 100%;
+      }
+
+      @media (max-width: 360px) {
+        .preset-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .preset-btn {
+        padding: 10px 10px;
+        min-height: 46px;
+        font-size: 0.86rem;
+        font-weight: 600;
+        background: #f8fafc;
+        color: var(--text-main);
+        border: 1.5px solid var(--border-strong);
+      }
+
+      .preset-btn.active-preset {
+        background: #0f172a;
+        color: #ffffff;
+        border-color: #0f172a;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="page-header">
+      <h1>NFPA 704 Hazard Diamond</h1>
+      <p class="subtitle">
+        แตะหรือคลิกที่ช่องสีบนรูปเพชร เพื่อดูความหมายและปรับระดับความอันตราย
+      </p>
+    </header>
+
+    <main class="container">
+      <!-- ส่วนแสดงผล SVG -->
+      <section class="card svg-box" aria-label="แผนภาพเพชรความอันตราย NFPA 704">
+        <div class="svg-wrapper">
+          <svg viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg">
+            <!-- ด้านบน: สีแดง (ความไวไฟ - Flammability) -->
+            <g
+              id="group-flammability"
+              class="quadrant selected"
+              onclick="selectCategory('flammability')"
+            >
+              <polygon
+                id="poly-flammability"
+                points="150,10 220,80 150,150 80,80"
+                fill="#dc2626"
+                stroke="#0f172a"
+                stroke-width="4"
+              />
+              <text
+                id="text-flammability"
+                x="150"
+                y="80"
+                class="diamond-text text-shadow-dark"
+                fill="#ffffff"
+              >
+                3
+              </text>
+            </g>
+
+            <!-- ด้านซ้าย: สีน้ำเงิน (สุขภาพ - Health) -->
+            <g
+              id="group-health"
+              class="quadrant"
+              onclick="selectCategory('health')"
+            >
+              <polygon
+                id="poly-health"
+                points="80,80 150,150 80,220 10,150"
+                fill="#1d4ed8"
+                stroke="#0f172a"
+                stroke-width="4"
+              />
+              <text
+                id="text-health"
+                x="80"
+                y="150"
+                class="diamond-text text-shadow-dark"
+                fill="#ffffff"
+              >
+                1
+              </text>
+            </g>
+
+            <!-- ด้านขวา: สีเหลือง (ความไวต่อปฏิกิริยา - Instability) -->
+            <g
+              id="group-instability"
+              class="quadrant"
+              onclick="selectCategory('instability')"
+            >
+              <polygon
+                id="poly-instability"
+                points="220,80 290,150 220,220 150,150"
+                fill="#facc15"
+                stroke="#0f172a"
+                stroke-width="4"
+              />
+              <text
+                id="text-instability"
+                x="220"
+                y="150"
+                class="diamond-text"
+                fill="#0f172a"
+              >
+                0
+              </text>
+            </g>
+
+            <!-- ด้านล่าง: สีขาว (ข้อมูลพิเศษ - Special) -->
+            <g
+              id="group-special"
+              class="quadrant"
+              onclick="selectCategory('special')"
+            >
+              <polygon
+                id="poly-special"
+                points="150,150 220,220 150,290 80,220"
+                fill="#ffffff"
+                stroke="#0f172a"
+                stroke-width="4"
+              />
+              <text
+                id="text-special"
+                x="150"
+                y="220"
+                class="diamond-text"
+                fill="#334155"
+                font-size="36"
+              >
+                -
+              </text>
+              <!-- เส้นขีดฆ่าตัว W (แสดงเฉพาะเมื่อเลือก W) -->
+              <line
+                id="w-strike"
+                x1="127"
+                y1="220"
+                x2="173"
+                y2="220"
+                stroke="#0f172a"
+                stroke-width="3.5"
+                stroke-linecap="round"
+                style="display: none"
+              />
+            </g>
+          </svg>
+        </div>
+        <div class="legend" id="current-preset-label">
+          ตัวอย่าง: <b>น้ำมันเบนซิน (Gasoline)</b>
+        </div>
+      </section>
+
+      <!-- ส่วนคำอธิบายแบบโต้ตอบ -->
+      <section class="card info-panel" aria-label="รายละเอียดระดับความอันตราย">
+        <div
+          id="cat-badge"
+          class="badge"
+          style="background: #dc2626; color: #fff"
+        >
+          🔴 ความไวไฟ (Flammability)
+        </div>
+        <div id="cat-subtitle" class="cat-subtitle">
+          ความเสี่ยงในการติดไฟและการเผาไหม้ (ช่องสีแดง - ด้านบน)
+        </div>
+
+        <div class="controls" id="level-buttons">
+          <!-- ปุ่มระดับจะถูกสร้างด้วย JavaScript -->
+        </div>
+
+        <div class="desc-box" id="desc-box" style="border-left-color: #dc2626">
+          <strong id="level-title">ระดับ 3: ติดไฟได้ง่ายมาก</strong>
+          <p id="level-desc">
+            สามารถติดไฟได้ทันทีในอุณหภูมิห้องปกติ (จุดวาบไฟต่ำกว่า 37.8°C) เช่น
+            น้ำมันเบนซิน, เอทานอล
+          </p>
+        </div>
+
+        <!-- ปุ่มตัวอย่างสารเคมี -->
+        <div class="presets">
+          <div class="presets-title">ลองดูตัวอย่างสารเคมีจริง:</div>
+          <div class="preset-grid" id="preset-buttons">
+            <button
+              type="button"
+              class="preset-btn active-preset"
+              onclick="
+                applyPreset(
+                  this,
+                  'น้ำมันเบนซิน (Gasoline)',
+                  '3',
+                  '1',
+                  '0',
+                  'ไม่มี',
+                )
+              "
+            >
+              ⛽ น้ำมันเบนซิน
+            </button>
+            <button
+              type="button"
+              class="preset-btn"
+              onclick="
+                applyPreset(this, 'โลหะโซเดียม (Sodium)', '3', '3', '2', 'W')
+              "
+            >
+              🧪 โลหะโซเดียม (W)
+            </button>
+            <button
+              type="button"
+              class="preset-btn"
+              onclick="
+                applyPreset(this, 'ก๊าซคลอรีน (Chlorine)', '0', '4', '0', 'OX')
+              "
+            >
+              ☣️ ก๊าซคลอรีน (OX)
+            </button>
+            <button
+              type="button"
+              class="preset-btn"
+              onclick="
+                applyPreset(
+                  this,
+                  'ไนโตรเจนเหลว (Liquid Nitrogen)',
+                  '0',
+                  '3',
+                  '0',
+                  'SA',
+                )
+              "
+            >
+              ❄️ ไนโตรเจนเหลว (SA)
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const nfpaData = {
+        flammability: {
+          name: "🔴 ความไวไฟ (Flammability)",
+          subtitle: "ความเสี่ยงในการติดไฟและการเผาไหม้ (ช่องสีแดง - ด้านบน)",
+          color: "#dc2626",
+          textColor: "#ffffff",
+          borderColor: "#991b1b",
+          current: "3",
+          levels: {
+            0: {
+              title: "ระดับ 0: ไม่ติดไฟ",
+              desc: "ไม่ติดไฟภายใต้สภาวะปกติ เช่น น้ำ, คอนกรีต",
+            },
+            1: {
+              title: "ระดับ 1: ต้องให้ความร้อนก่อนจึงจะติดไฟ",
+              desc: "ต้องได้รับความร้อนสูงก่อนจึงจะลุกไหม้ (จุดวาบไฟ ≥ 93.3°C) เช่น น้ำมันพืช",
+            },
+            2: {
+              title: "ระดับ 2: ติดไฟได้เมื่อได้รับความร้อนปานกลาง",
+              desc: "ติดไฟได้เมื่ออยู่ในที่อุณหภูมิสูง (จุดวาบไฟ 37.8°C - 93.3°C) เช่น น้ำมันดีเซล",
+            },
+            3: {
+              title: "ระดับ 3: ติดไฟได้ง่ายมาก",
+              desc: "สามารถติดไฟได้ทันทีในอุณหภูมิห้องปกติ (จุดวาบไฟต่ำกว่า 37.8°C) เช่น น้ำมันเบนซิน, เอทานอล",
+            },
+            4: {
+              title: "ระดับ 4: ติดไฟได้รุนแรงและรวดเร็ว",
+              desc: "ระเหยเป็นไอและติดไฟทันทีในอากาศปกติ เช่น แก๊สหุงต้ม (LPG), อะเซทิลีน",
+            },
+          },
+        },
+        health: {
+          name: "🔵 อันตรายต่อสุขภาพ (Health)",
+          subtitle:
+            "ผลกระทบต่อร่างกายเมื่อสัมผัสในระยะสั้น (ช่องสีน้ำเงิน - ด้านซ้าย)",
+          color: "#1d4ed8",
+          textColor: "#ffffff",
+          borderColor: "#1e3a8a",
+          current: "1",
+          levels: {
+            0: {
+              title: "ระดับ 0: ปลอดภัย / อันตรายน้อยมาก",
+              desc: "ไม่เป็นอันตรายต่อสุขภาพมากกว่าวัสดุทั่วไป",
+            },
+            1: {
+              title: "ระดับ 1: ระคายเคืองเล็กน้อย",
+              desc: "อาจทำให้เกิดการระคายเคืองหรือบาดเจ็บเล็กน้อย เช่น อะซิโตน, น้ำมันเบนซิน",
+            },
+            2: {
+              title: "ระดับ 2: อันตรายปานกลาง",
+              desc: "หากสูดดมหรือสัมผัสต่อเนื่อง อาจทำให้หมดสติชั่วคราว เช่น แอมโมเนีย",
+            },
+            3: {
+              title: "ระดับ 3: อันตรายร้ายแรง",
+              desc: "สัมผัสเพียงระยะสั้นอาจบาดเจ็บรุนแรงหรือพิการถาวร เช่น คลอรีน, กรดซัลฟิวริก",
+            },
+            4: {
+              title: "ระดับ 4: อันตรายถึงชีวิต",
+              desc: "สัมผัสเพียงเล็กน้อยในเวลาสั้นๆ อาจทำให้เสียชีวิตทันที เช่น ไฮโดรเจนไซยาไนด์",
+            },
+          },
+        },
+        instability: {
+          name: "🟡 ความไวต่อปฏิกิริยา (Instability)",
+          subtitle:
+            "โอกาสเกิดการระเบิดหรือสลายตัวรุนแรง (ช่องสีเหลือง - ด้านขวา)",
+          color: "#facc15",
+          textColor: "#0f172a",
+          borderColor: "#ca8a04",
+          current: "0",
+          levels: {
+            0: {
+              title: "ระดับ 0: เสถียรปกติ",
+              desc: "คงตัว ไม่ระเบิดแม้โดนไฟไหม้ และไม่ทำปฏิกิริยากับน้ำ เช่น ก๊าซไนโตรเจน",
+            },
+            1: {
+              title: "ระดับ 1: ไม่เสถียรเมื่อร้อนจัด",
+              desc: "ปกติคงตัว แต่อาจไม่เสถียรเมื่ออุณหภูมิหรือความดันสูงขึ้น",
+            },
+            2: {
+              title: "ระดับ 2: เกิดปฏิกิริยารุนแรงได้",
+              desc: "เปลี่ยนแปลงทางเคมีรุนแรงเมื่อร้อนจัด หรือทำปฏิกิริยารุนแรงกับน้ำ เช่น ฟอสฟอรัส, โซเดียม",
+            },
+            3: {
+              title: "ระดับ 3: ระเบิดได้เมื่อถูกกระตุ้น",
+              desc: "สามารถระเบิดได้หากได้รับแรงกระแทกหรือความร้อนในที่อับ เช่น แอมโมเนียมไนเตรต",
+            },
+            4: {
+              title: "ระดับ 4: ระเบิดได้ง่ายมาก",
+              desc: "พร้อมระเบิดได้ทันทีที่อุณหภูมิและความดันปกติ เช่น ไนโตรกลีเซอรีน, TNT",
+            },
+          },
+        },
+        special: {
+          name: "⚪ ข้อควรระวังพิเศษ (Special)",
+          subtitle:
+            "สัญลักษณ์เตือนภัยเฉพาะทาง — ช่องนี้ใช้สัญลักษณ์แทนตัวเลข 0-4 (ด้านล่าง)",
+          color: "#e2e8f0",
+          textColor: "#0f172a",
+          borderColor: "#475569",
+          current: "ไม่มี",
+          levels: {
+            ไม่มี: {
+              title: "ไม่มีสัญลักษณ์พิเศษ (-)",
+              desc: "ช่องสีขาวจะไม่ใช้ตัวเลข 0-4 แต่ใช้สัญลักษณ์เฉพาะทาง หากไม่มีข้อควรระวังพิเศษจะปล่อยว่างหรือแสดงขีด (-)",
+            },
+            W: {
+              title: "W (ห้ามใช้น้ำดับไฟ)",
+              desc: "ทำปฏิกิริยารุนแรงหรือระเบิดเมื่อโดนน้ำ ห้ามฉีดน้ำใส่เด็ดขาด เช่น โลหะโซเดียม",
+            },
+            OX: {
+              title: "OX (สารออกซิไดซ์)",
+              desc: "ปล่อยออกซิเจนช่วยให้ไฟลุกไหม้รุนแรงขึ้น แม้ในที่อับอากาศ เช่น ก๊าซคลอรีน",
+            },
+            SA: {
+              title: "SA (ก๊าซแทนที่ออกซิเจน)",
+              desc: "ก๊าซเฉื่อยที่ทำให้ขาดอากาศหายใจในพื้นที่ปิด เช่น ไนโตรเจนเหลว, อาร์กอน",
+            },
+          },
+        },
+      };
+
+      let activeCategory = "flammability";
+
+      function selectCategory(cat) {
+        activeCategory = cat;
+        const data = nfpaData[cat];
+
+        document
+          .querySelectorAll(".quadrant")
+          .forEach((el) => el.classList.remove("selected"));
+        const selectedGroup = document.getElementById(`group-${cat}`);
+        selectedGroup.classList.add("selected");
+        selectedGroup.parentNode.appendChild(selectedGroup);
+
+        const badge = document.getElementById("cat-badge");
+        badge.textContent = data.name;
+        badge.style.background = data.color;
+        badge.style.color = data.textColor;
+        badge.style.borderColor = data.borderColor;
+
+        document.getElementById("cat-subtitle").textContent = data.subtitle;
+        document.getElementById("desc-box").style.borderLeftColor =
+          cat === "special" ? "#334155" : data.color;
+
+        renderButtons();
+        updateDescription();
+      }
+
+      function renderButtons() {
+        const container = document.getElementById("level-buttons");
+        container.innerHTML = "";
+        container.classList.toggle(
+          "special-grid",
+          activeCategory === "special",
+        );
+        const data = nfpaData[activeCategory];
+
+        Object.keys(data.levels).forEach((key) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.textContent = activeCategory === "special" ? key : `ระดับ ${key}`;
+          if (data.current === key) btn.classList.add("active");
+          btn.onclick = () => {
+            data.current = key;
+            document.getElementById("current-preset-label").innerHTML =
+              "โหมด: <b>กำหนดค่าเอง (Custom)</b>";
+            document
+              .querySelectorAll(".preset-btn")
+              .forEach((b) => b.classList.remove("active-preset"));
+            updateSVGText(activeCategory, key);
+            renderButtons();
+            updateDescription();
+          };
+          container.appendChild(btn);
+        });
+      }
+
+      function updateSVGText(cat, val) {
+        const textEl = document.getElementById(`text-${cat}`);
+        if (cat === "special") {
+          if (val === "ไม่มี") {
+            textEl.textContent = "-";
+            textEl.setAttribute("fill", "#334155");
+          } else {
+            textEl.textContent = val;
+            textEl.setAttribute("fill", "#0f172a");
+          }
+          document.getElementById("w-strike").style.display =
+            val === "W" ? "block" : "none";
+        } else {
+          textEl.textContent = val;
+        }
+      }
+
+      function updateDescription() {
+        const data = nfpaData[activeCategory];
+        const info = data.levels[data.current];
+        document.getElementById("level-title").textContent = info.title;
+        document.getElementById("level-desc").textContent = info.desc;
+      }
+
+      function applyPreset(btnEl, name, flam, health, instab, spec) {
+        nfpaData.flammability.current = flam;
+        nfpaData.health.current = health;
+        nfpaData.instability.current = instab;
+        nfpaData.special.current = spec;
+
+        updateSVGText("flammability", flam);
+        updateSVGText("health", health);
+        updateSVGText("instability", instab);
+        updateSVGText("special", spec);
+
+        document
+          .querySelectorAll(".preset-btn")
+          .forEach((b) => b.classList.remove("active-preset"));
+        if (btnEl) btnEl.classList.add("active-preset");
+
+        document.getElementById("current-preset-label").innerHTML =
+          `ตัวอย่าง: <b>${name}</b>`;
+        renderButtons();
+        updateDescription();
+      }
+
+      // เริ่มต้นแสดงผล
+      selectCategory("flammability");
+    </script>
+  </body>
+</html>
